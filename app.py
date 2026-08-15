@@ -151,27 +151,12 @@ def train_model():
 
     y_prob = model.predict_proba(x_test)[:, 1]
     best_threshold = 0.5
-    min_cost = float("inf")
-    default_cost = None
-
-    for threshold in np.linspace(0, 1, 101):
-        y_pred_threshold = (y_prob >= threshold).astype(int)
-        tn, fp, fn, tp = confusion_matrix(y_test, y_pred_threshold).ravel()
-        total_cost = (fn * 500) + (fp * 50) + (tp * 50)
-        if np.isclose(threshold, 0.5):
-            default_cost = total_cost
-        if total_cost < min_cost:
-            min_cost = total_cost
-            best_threshold = float(threshold)
-
     y_pred = (y_prob >= best_threshold).astype(int)
 
     metrics = {
         "accuracy": accuracy_score(y_test, y_pred),
         "roc_auc": roc_auc_score(y_test, y_prob),
         "best_threshold": best_threshold,
-        "min_cost": float(min_cost),
-        "default_cost": float(default_cost) if default_cost is not None else None,
     }
 
     feature_importance = (
@@ -237,7 +222,7 @@ metrics = artifacts["metrics"]
 
 st.title("Customer Churn Prediction App")
 st.caption(
-    "Streamlit deployment for the churn notebook, using the same feature engineering with a faster deployment-friendly RandomForest model."
+    "Streamlit deployment for the churn notebook, using the same feature engineering with a faster deployment-friendly RandomForest model and an accuracy-oriented 0.50 decision threshold."
 )
 
 metric_cols = st.columns(5)
@@ -336,7 +321,7 @@ with tabs[0]:
 
         st.write(
             f"Prediction threshold in use: {metrics['best_threshold']:.2f}. "
-            f"This threshold was selected from the validation set using the notebook's business-cost logic."
+            "This app uses the standard 0.50 threshold to maximize straightforward classification accuracy."
         )
 
 with tabs[1]:
@@ -399,9 +384,3 @@ with tabs[2]:
 
     st.write("Sample records")
     st.dataframe(processed_df.head(20), use_container_width=True)
-
-    if metrics["default_cost"] is not None:
-        st.write(
-            f"Estimated validation-set business cost at threshold 0.50: ${metrics['default_cost']:,.0f}  "
-            f"|  optimized threshold cost: ${metrics['min_cost']:,.0f}"
-        )
